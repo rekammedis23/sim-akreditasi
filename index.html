@@ -163,41 +163,69 @@
     </div>
   </div>
 
-  <!-- ================= MODAL MASTER DATA ================= -->
-  <div id="masterModal" class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden flex justify-center items-center p-3 sm:p-4 z-50">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden border border-gray-100">
-      <div class="flex justify-between items-center pb-3 mb-3 border-b border-gray-100 shrink-0">
-        <h3 class="text-base font-bold text-gray-800">Master Data (Bab & Kategori)</h3>
-        <button type="button" onclick="closeMasterModal()" class="text-gray-400 hover:text-red-500 font-bold p-1 text-xl leading-none">&times;</button>
-      </div>
-
-      <form onsubmit="handleAddMaster(event)" class="bg-gray-50 p-3 rounded-2xl border border-gray-200 grid grid-cols-1 sm:grid-cols-4 gap-2 shrink-0 mb-4">
-        <select id="masterTipe" class="w-full border border-gray-200 rounded-xl px-2 py-2 text-xs focus:ring-2 focus:ring-indigo-500 bg-white">
-          <option value="BAB">Standar / BAB</option>
-          <option value="KATEGORI">Kategori</option>
-        </select>
-        <input type="text" id="masterNilai" placeholder="Kode (ex: HPK)" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
-        <input type="text" id="masterKet" placeholder="Keterangan Lengkap" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
-        <button type="submit" class="w-full bg-indigo-600 text-white rounded-xl py-2 text-xs font-semibold hover:bg-indigo-700 shadow-sm transition">+ Tambah</button>
-      </form>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-h-0 overflow-y-auto custom-scroll pr-1">
-        <div class="flex flex-col">
-          <h4 class="font-bold text-xs uppercase text-indigo-700 mb-2 shrink-0">Daftar BAB</h4>
-          <div class="max-h-52 sm:max-h-64 overflow-y-auto custom-scroll border border-gray-100 rounded-xl bg-white shadow-inner">
-            <ul id="listBabMaster" class="divide-y text-xs"></ul>
-          </div>
+<!-- ================= MODAL MASTER DATA (OPTIMIZED UI) ================= -->
+<div id="masterModal" class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden flex justify-center items-center p-3 sm:p-4 z-50 transition-opacity">
+  <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden border border-gray-100">
+    
+    <!-- Modal Header -->
+    <div class="flex justify-between items-center pb-3 mb-3 border-b border-gray-100 shrink-0">
+      <div class="flex items-center gap-2">
+        <div class="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+          <i class="fa-solid fa-layer-group text-sm"></i>
         </div>
-
-        <div class="flex flex-col">
-          <h4 class="font-bold text-xs uppercase text-emerald-700 mb-2 shrink-0">Daftar Kategori</h4>
-          <div class="max-h-52 sm:max-h-64 overflow-y-auto custom-scroll border border-gray-100 rounded-xl bg-white shadow-inner">
-            <ul id="listKategoriMaster" class="divide-y text-xs"></ul>
-          </div>
-        </div>
+        <h3 class="text-base font-bold text-gray-800">Master Data (BAB & Kategori)</h3>
       </div>
+      <button type="button" onclick="closeMasterModal()" class="text-gray-400 hover:text-red-500 font-bold p-1 text-xl leading-none transition" aria-label="Close Modal">&times;</button>
     </div>
+
+    <!-- Form Input Master Data -->
+    <form onsubmit="handleAddMaster(event)" class="bg-gray-50 p-3 rounded-2xl border border-gray-200 grid grid-cols-1 sm:grid-cols-4 gap-2 shrink-0 mb-4 shadow-sm">
+      <select id="masterTipe" class="w-full border border-gray-200 rounded-xl px-2.5 py-2 text-xs focus:ring-2 focus:ring-indigo-500 bg-white font-medium text-gray-700 outline-none">
+        <option value="BAB">Standar / BAB</option>
+        <option value="KATEGORI">Kategori</option>
+      </select>
+      <input type="text" id="masterNilai" placeholder="Kode (misal: HPK)" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 font-medium outline-none">
+      <input type="text" id="masterKet" placeholder="Keterangan Lengkap" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 font-medium outline-none">
+      <button type="submit" id="btnSubmitMaster" class="w-full bg-indigo-600 text-white rounded-xl py-2 text-xs font-semibold hover:bg-indigo-700 shadow-md shadow-indigo-100 active:scale-95 transition flex justify-center items-center gap-1">
+        <span>+ Tambah</span>
+      </button>
+    </form>
+
+    <!-- Grid List BAB & Kategori -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-h-0 overflow-y-auto custom-scroll pr-1">
+      
+      <!-- Container List BAB -->
+      <div class="flex flex-col min-h-0">
+        <div class="flex justify-between items-center mb-2 shrink-0">
+          <h4 class="font-bold text-xs uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-600"></span> Daftar BAB
+          </h4>
+        </div>
+        <div class="flex-1 overflow-y-auto custom-scroll border border-gray-100 rounded-xl bg-white shadow-inner max-h-56 sm:max-h-64">
+          <ul id="listBabMaster" class="divide-y divide-gray-100 text-xs">
+            <li class="p-3 text-center text-gray-400 italic">Memuat data...</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Container List Kategori -->
+      <div class="flex flex-col min-h-0">
+        <div class="flex justify-between items-center mb-2 shrink-0">
+          <h4 class="font-bold text-xs uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span> Daftar Kategori
+          </h4>
+        </div>
+        <div class="flex-1 overflow-y-auto custom-scroll border border-gray-100 rounded-xl bg-white shadow-inner max-h-56 sm:max-h-64">
+          <ul id="listKategoriMaster" class="divide-y divide-gray-100 text-xs">
+            <li class="p-3 text-center text-gray-400 italic">Memuat data...</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+
   </div>
+</div>
 
   <!-- ================= MODAL PREVIEW ================= -->
   <div id="viewerModal" class="fixed inset-0 bg-gray-900 bg-opacity-80 hidden flex justify-center items-center p-2 sm:p-4 z-50">
@@ -257,7 +285,7 @@
       options.body = JSON.stringify(payload);
     }
 
-    // 1. Cek Local Cache untuk Request GET (Hanya jika bypassCache = false)
+    // 1. Cek Local Cache untuk Request GET
     const cacheKey = `SIM_CACHE_${action}`;
     if (!isPost && !bypassCache) {
       const localCache = localStorage.getItem(cacheKey);
@@ -327,10 +355,21 @@
     } catch(e) {}
   }
 
-  // Bersihkan cache lokal saat terjadi operasi mutating (Tambah/Edit/Hapus)
+  // Bersihkan cache lokal saat terjadi operasi mutating
   function clearLocalDataCache() {
     localStorage.removeItem('SIM_CACHE_getDocuments');
     localStorage.removeItem('SIM_CACHE_getInitialData');
+  }
+
+  // Utility Sanitasi XSS
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   }
 
   // =========================================================================
@@ -397,7 +436,7 @@
     }
   
     populateDropdowns();
-    renderMasterLists();
+    renderMasterLists(masterData); // FIXED: Mengirim objek masterData
     
     loadDocuments(forceFetch);
   }
@@ -410,17 +449,17 @@
 
     if (filterBab) {
       filterBab.innerHTML = '<option value="">-- Semua Bab --</option>' + 
-        masterData.babList.map(b => `<option value="${b.nilai}">${b.nilai} - ${b.ket}</option>`).join('');
+        masterData.babList.map(b => `<option value="${escapeHtml(b.nilai)}">${escapeHtml(b.nilai)} - ${escapeHtml(b.ket)}</option>`).join('');
     }
     if (bab) {
-      bab.innerHTML = masterData.babList.map(b => `<option value="${b.nilai}">${b.nilai} - ${b.ket}</option>`).join('');
+      bab.innerHTML = masterData.babList.map(b => `<option value="${escapeHtml(b.nilai)}">${escapeHtml(b.nilai)} - ${escapeHtml(b.ket)}</option>`).join('');
     }
     if (filterKategori) {
       filterKategori.innerHTML = '<option value="">-- Semua Kategori --</option>' + 
-        masterData.kategoriList.map(k => `<option value="${k.nilai}">${k.nilai}</option>`).join('');
+        masterData.kategoriList.map(k => `<option value="${escapeHtml(k.nilai)}">${escapeHtml(k.nilai)}</option>`).join('');
     }
     if (kategori) {
-      kategori.innerHTML = masterData.kategoriList.map(k => `<option value="${k.nilai}">${k.nilai} (${k.ket})</option>`).join('');
+      kategori.innerHTML = masterData.kategoriList.map(k => `<option value="${escapeHtml(k.nilai)}">${escapeHtml(k.nilai)} (${escapeHtml(k.ket)})</option>`).join('');
     }
   }
 
@@ -433,7 +472,6 @@
       if (mobileContainer) mobileContainer.innerHTML = '<div class="text-center p-6 text-gray-400"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</div>';
     }
 
-    // Mengirim forceFetch sebagai bypassCache di parameter ke-3
     const res = await apiRequest('getDocuments', {}, forceFetch);
     if (res && res.success) {
       allDocuments = res.data;
@@ -469,18 +507,18 @@
     tbody.innerHTML = data.map(doc => {
       var statusClass = doc.status === 'Aktif' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700';
       var adminBtns = currentUser.role === 'Admin' ? 
-        `<button onclick="openEditModal('${doc.id}')" class="bg-yellow-50 hover:bg-yellow-100 text-yellow-600 px-2.5 py-1.5 rounded-lg border border-yellow-200 transition"><i class="fa-solid fa-pen-to-square"></i></button>
-         <button onclick="deleteDoc('${doc.id}', '${doc.fileId}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-lg border border-red-200 transition"><i class="fa-solid fa-trash"></i></button>` : '';
+        `<button onclick="openEditModal('${doc.id}')" class="bg-yellow-50 hover:bg-yellow-100 text-yellow-600 px-2.5 py-1.5 rounded-lg border border-yellow-200 transition" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+         <button onclick="deleteDoc('${doc.id}', '${doc.fileId}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-lg border border-red-200 transition" title="Hapus"><i class="fa-solid fa-trash"></i></button>` : '';
 
       return `<tr class="hover:bg-gray-50 transition">
-        <td class="p-3.5 font-bold text-gray-700">${doc.nomor}</td>
-        <td class="p-3.5 font-medium text-gray-800">${doc.nama}</td>
-        <td class="p-3.5"><span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-md">${doc.bab}</span></td>
-        <td class="p-3.5"><span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-md">${doc.kategori}</span></td>
-        <td class="p-3.5">${doc.tahun}</td>
-        <td class="p-3.5"><span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${statusClass}">${doc.status}</span></td>
+        <td class="p-3.5 font-bold text-gray-700">${escapeHtml(doc.nomor)}</td>
+        <td class="p-3.5 font-medium text-gray-800">${escapeHtml(doc.nama)}</td>
+        <td class="p-3.5"><span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-md">${escapeHtml(doc.bab)}</span></td>
+        <td class="p-3.5"><span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-md">${escapeHtml(doc.kategori)}</span></td>
+        <td class="p-3.5">${escapeHtml(doc.tahun)}</td>
+        <td class="p-3.5"><span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${statusClass}">${escapeHtml(doc.status)}</span></td>
         <td class="p-3.5 text-center"><div class="flex justify-center items-center gap-1.5">
-          <button onclick="viewDoc('${doc.fileId}', '${doc.nama}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition"><i class="fa-solid fa-eye"></i></button>
+          <button onclick="viewDoc('${doc.fileId}', '${escapeHtml(doc.nama)}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition" title="Lihat"><i class="fa-solid fa-eye"></i></button>
           ${adminBtns}
         </div></td>
       </tr>`;
@@ -500,17 +538,17 @@
 
       return `<div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-2.5">
         <div class="flex justify-between items-start">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">${doc.nomor}</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${statusClass}">${doc.status}</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">${escapeHtml(doc.nomor)}</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${statusClass}">${escapeHtml(doc.status)}</span>
         </div>
-        <h4 class="font-bold text-sm text-gray-800 leading-snug">${doc.nama}</h4>
+        <h4 class="font-bold text-sm text-gray-800 leading-snug">${escapeHtml(doc.nama)}</h4>
         <div class="flex flex-wrap gap-1.5 text-[10px]">
-          <span class="bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded-md">${doc.bab}</span>
-          <span class="bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-md">${doc.kategori}</span>
-          <span class="bg-gray-100 text-gray-600 font-medium px-2 py-0.5 rounded-md">${doc.tahun}</span>
+          <span class="bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded-md">${escapeHtml(doc.bab)}</span>
+          <span class="bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-md">${escapeHtml(doc.kategori)}</span>
+          <span class="bg-gray-100 text-gray-600 font-medium px-2 py-0.5 rounded-md">${escapeHtml(doc.tahun)}</span>
         </div>
         <div class="pt-2 border-t border-gray-100 flex justify-end gap-2">
-          <button onclick="viewDoc('${doc.fileId}', '${doc.nama}')" class="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 border border-indigo-200"><i class="fa-solid fa-eye"></i> Lihat</button>
+          <button onclick="viewDoc('${doc.fileId}', '${escapeHtml(doc.nama)}')" class="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 border border-indigo-200"><i class="fa-solid fa-eye"></i> Lihat</button>
           ${adminBtns}
         </div>
       </div>`;
@@ -520,28 +558,74 @@
   function openMasterModal() { document.getElementById('masterModal').classList.remove('hidden'); }
   function closeMasterModal() { document.getElementById('masterModal').classList.add('hidden'); }
 
-  function renderMasterLists() {
-    const listBab = document.getElementById('listBabMaster');
-    const listKategori = document.getElementById('listKategoriMaster');
+  // =========================================================================
+  // MASTER DATA HANDLERS & RENDERER
+  // =========================================================================
 
-    if (listBab) {
-      listBab.innerHTML = masterData.babList.map(b => 
-        `<li class="p-2.5 flex justify-between items-center"><div><strong class="text-indigo-700">${b.nilai}</strong> <span class="text-gray-400">(${b.ket})</span></div><button onclick="deleteMaster('BAB', '${b.nilai}')" class="text-red-400 hover:text-red-600 p-1"><i class="fa-solid fa-xmark"></i></button></li>`
-      ).join('');
+  function renderMasterLists(masterObj) {
+    const ulBab = document.getElementById('listBabMaster');
+    const ulKat = document.getElementById('listKategoriMaster');
+    if (!ulBab || !ulKat) return;
+
+    const dataObj = masterObj || masterData;
+    const babItems = dataObj.babList || [];
+    const katItems = dataObj.kategoriList || [];
+
+    // Render BAB
+    if (babItems.length === 0) {
+      ulBab.innerHTML = '<li class="p-3 text-center text-gray-400 italic">Belum ada data BAB</li>';
+    } else {
+      ulBab.innerHTML = babItems.map(item => `
+        <li class="p-2.5 flex items-center justify-between hover:bg-gray-50 transition border-b border-gray-100 last:border-none">
+          <div class="pr-2 min-w-0">
+            <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded text-[11px] mr-1 inline-block">${escapeHtml(item.nilai)}</span>
+            <span class="text-gray-600 truncate inline-block align-middle max-w-[120px] sm:max-w-[150px]" title="${escapeHtml(item.ket)}">${escapeHtml(item.ket) || '-'}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="editMaster('BAB', '${escapeHtml(item.nilai)}', '${escapeHtml(item.ket)}')" class="p-1 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded transition" title="Edit">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+            </button>
+            <button type="button" onclick="deleteMaster('BAB', '${escapeHtml(item.nilai)}')" class="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition" title="Hapus">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+          </div>
+        </li>
+      `).join('');
     }
 
-    if (listKategori) {
-      listKategori.innerHTML = masterData.kategoriList.map(k => 
-        `<li class="p-2.5 flex justify-between items-center"><div><strong class="text-emerald-700">${k.nilai}</strong> <span class="text-gray-400">(${k.ket})</span></div><button onclick="deleteMaster('KATEGORI', '${k.nilai}')" class="text-red-400 hover:text-red-600 p-1"><i class="fa-solid fa-xmark"></i></button></li>`
-      ).join('');
+    // Render Kategori
+    if (katItems.length === 0) {
+      ulKat.innerHTML = '<li class="p-3 text-center text-gray-400 italic">Belum ada data Kategori</li>';
+    } else {
+      ulKat.innerHTML = katItems.map(item => `
+        <li class="p-2.5 flex items-center justify-between hover:bg-gray-50 transition border-b border-gray-100 last:border-none">
+          <div class="pr-2 min-w-0">
+            <span class="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px] mr-1 inline-block">${escapeHtml(item.nilai)}</span>
+            <span class="text-gray-600 truncate inline-block align-middle max-w-[120px] sm:max-w-[150px]" title="${escapeHtml(item.ket)}">${escapeHtml(item.ket) || '-'}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="editMaster('KATEGORI', '${escapeHtml(item.nilai)}', '${escapeHtml(item.ket)}')" class="p-1 text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded transition" title="Edit">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+            </button>
+            <button type="button" onclick="deleteMaster('KATEGORI', '${escapeHtml(item.nilai)}')" class="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition" title="Hapus">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            </button>
+          </div>
+        </li>
+      `).join('');
     }
   }
 
   async function handleAddMaster(e) {
     e.preventDefault();
     var tipe = document.getElementById('masterTipe').value;
-    var nilai = document.getElementById('masterNilai').value;
-    var ket = document.getElementById('masterKet').value;
+    var nilai = document.getElementById('masterNilai').value.trim();
+    var ket = document.getElementById('masterKet').value.trim();
+
+    if (!nilai) {
+      showToast('error', 'Kode/Nilai Master wajib diisi!');
+      return;
+    }
 
     const res = await apiRequest('addMaster', { tipe, nilai, ket });
     if (res.success) {
@@ -550,7 +634,37 @@
       document.getElementById('masterKet').value = '';
       clearLocalDataCache();
       loadInitialData(true);
-    } else { showAlert('Gagal', res.message, 'error'); }
+    } else { 
+      showAlert('Gagal', res.message, 'error'); 
+    }
+  }
+
+  // FIXED: Penambahan Fungsi Edit Master
+  function editMaster(tipe, nilai, ketSaatIni) {
+    Swal.fire({
+      title: `Edit Keterangan ${tipe} (${nilai})`,
+      input: 'text',
+      inputLabel: 'Keterangan Baru',
+      inputValue: ketSaatIni || '',
+      showCancelButton: true,
+      confirmButtonText: 'Simpan',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#4F46E5',
+      inputValidator: (value) => {
+        if (!value) return 'Keterangan tidak boleh kosong!';
+      }
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const res = await apiRequest('editMaster', { tipe, nilai, ket: result.value });
+        if (res.success) {
+          showToast('success', res.message);
+          clearLocalDataCache();
+          loadInitialData(true);
+        } else {
+          showAlert('Gagal', res.message, 'error');
+        }
+      }
+    });
   }
 
   function deleteMaster(tipe, nilai) {
@@ -566,6 +680,10 @@
       }
     });
   }
+
+  // =========================================================================
+  // DOCUMENT MODAL & FORM HANDLERS
+  // =========================================================================
 
   function openUploadModal() {
     document.getElementById('docForm').reset();
@@ -679,16 +797,16 @@
         closeModal(); 
         clearLocalDataCache();
 
-        // 🚀 OPTIMASI INSTAN (Direct Array Mutation):
+        // 🚀 OPTIMASI INSTAN (Direct Array Mutation)
         if (id && !chkChangeFile) {
           var idx = allDocuments.findIndex(d => d.id === id);
           if (idx !== -1) {
             allDocuments[idx] = { ...allDocuments[idx], ...updatedData };
-            filterData(); // Langsung render ulang UI tanpa jeda!
+            filterData(); // Render ulang UI tanpa delay
           }
         }
 
-        // Sinkronisasi penuh dengan server di background (Bypass Cache)
+        // Sinkronisasi penuh dengan server di background
         loadDocuments(true); 
       } else { 
         showAlert('Gagal Menyimpan', res.message, 'error'); 
@@ -722,7 +840,7 @@
           showToast('success', res.message); 
           clearLocalDataCache();
 
-          // 🚀 OPTIMASI INSTAN: Langsung hapus item dari array tampilan
+          // 🚀 OPTIMASI INSTAN: Hapus item dari array tampilan secara langsung
           allDocuments = allDocuments.filter(d => d.id !== docId);
           filterData();
 
