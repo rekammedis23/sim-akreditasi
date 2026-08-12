@@ -276,25 +276,50 @@
     }
 
     // Helper panggil GAS Web API via Fetch
-    async function apiRequest(action, data = {}, isPost = false) {
-      try {
-        let response;
-        if (!isPost) {
-          const queryParams = new URLSearchParams({ action, ...data }).toString();
-          response = await fetch(`${GAS_API_URL}?${queryParams}`);
-        } else {
-          response = await fetch(GAS_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action, ...data })
-          });
-        }
-        return await response.json();
-      } catch (err) {
-        console.error("API Error:", err);
-        return { success: false, message: "Gagal terhubung ke server API." };
+// Fungsi API Request yang Andal untuk Akses HP / Seluler
+async function apiRequest(action, payload = {}, retries = 2) {
+  const url = `${GAS_API_URL}?action=${action}`;
+  
+  const options = {
+    method: Object.keys(payload).length > 0 ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+  };
+
+  if (options.method === 'POST') {
+    payload.action = action;
+    options.body = JSON.stringify(payload);
+  }
+
+  for (let attempt = 1; attempt <= retries + 1; attempt++) {
+    try {
+      // Set controller timeout 15 detik
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      options.signal = controller.signal;
+
+      const response = await fetch(options.method === 'GET' ? url : GAS_API_URL, options);
+      clearTimeout(timeoutId);
+
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      
+      const data = await response.json();
+      return data;
+    } catch (err) {
+      console.warn(`Attempt ${attempt} failed for action ${action}:`, err.message);
+      
+      // Jika percobaan terakhir masih gagal, kembalikan response error
+      if (attempt > retries) {
+        return { 
+          success: false, 
+          message: "Koneksi ke server lambat/terputus. Silakan coba tekan tombol refresh." 
+        };
       }
+      
+      // Jeda 1 detik sebelum mencoba lagi (Retry)
+      await new Promise(res => setTimeout(res, 1000));
     }
+  }
+}
 
     window.addEventListener('load', function() {
       var savedUser = localStorage.getItem('sim_akred_user');
