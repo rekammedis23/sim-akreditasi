@@ -356,11 +356,22 @@
 
     async function loadInitialData() {
       const resMaster = await apiRequest('getInitialData');
-      if(resMaster.success) {
+      console.log("Response Master Data:", resMaster); // Untuk debugging di Inspect Element
+      
+      if (resMaster && resMaster.success && resMaster.data) {
         masterData = resMaster.data;
-        populateDropdowns();
-        renderMasterLists();
+      } else if (resMaster && resMaster.babList) {
+        // Handling jika struktur data dikembalikan langsung tanpa pembungkus .data
+        masterData = resMaster;
+      } else {
+        masterData = { babList: [], kategoriList: [] };
       }
+    
+      // Isi data ke Dropdown & List Modal Master
+      populateDropdowns();
+      renderMasterLists();
+      
+      // Lanjutkan muat daftar dokumen
       loadDocuments();
     }
 
