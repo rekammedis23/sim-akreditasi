@@ -255,7 +255,7 @@
     </div>
   </div>
 
-  <!-- ================= SCRIPT LOGIC (FETCH API INTEGRATION) ================= -->
+<!-- ================= SCRIPT LOGIC (FETCH API INTEGRATION & HIGH PERFORMANCE OPTIMIZED) ================= -->
   <script>
     // ⚠️ GANTI DENGAN URL WEB APP GAS ANDA HASIL DEPLOY LANGKAH 2
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxOiTy83S-Hql4IjP839BuKoD2bmGyXVY36gPWI9brM5HWJWVLPSWE3glvpBj7pCuCZ/exec";
@@ -275,51 +275,106 @@
       });
     }
 
-    // Helper panggil GAS Web API via Fetch
-// Fungsi API Request yang Andal untuk Akses HP / Seluler
-async function apiRequest(action, payload = {}, retries = 2) {
-  const url = `${GAS_API_URL}?action=${action}`;
-  
-  const options = {
-    method: Object.keys(payload).length > 0 ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-  };
-
-  if (options.method === 'POST') {
-    payload.action = action;
-    options.body = JSON.stringify(payload);
-  }
-
-  for (let attempt = 1; attempt <= retries + 1; attempt++) {
-    try {
-      // Set controller timeout 15 detik
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
-      options.signal = controller.signal;
-
-      const response = await fetch(options.method === 'GET' ? url : GAS_API_URL, options);
-      clearTimeout(timeoutId);
-
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    // =========================================================================
+    // OPTIMIZED API REQUEST ENGINE (Auto-Retry, Timeout, & Cache Stale-While-Revalidate)
+    // =========================================================================
+    async function apiRequest(action, payload = {}, bypassCache = false, retries = 3) {
+      const isPost = Object.keys(payload).length > 0;
+      const url = isPost ? GAS_API_URL : `${GAS_API_URL}?action=${action}&_t=${Date.now()}`;
       
-      const data = await response.json();
-      return data;
-    } catch (err) {
-      console.warn(`Attempt ${attempt} failed for action ${action}:`, err.message);
-      
-      // Jika percobaan terakhir masih gagal, kembalikan response error
-      if (attempt > retries) {
-        return { 
-          success: false, 
-          message: "Koneksi ke server lambat/terputus. Silakan coba tekan tombol refresh." 
-        };
+      const options = {
+        method: isPost ? 'POST' : 'GET',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      };
+
+      if (isPost) {
+        payload.action = action;
+        options.body = JSON.stringify(payload);
       }
-      
-      // Jeda 1 detik sebelum mencoba lagi (Retry)
-      await new Promise(res => setTimeout(res, 1000));
+
+      // 1. Cek Local Cache untuk Request GET (Agar Tampilan HP Langsung Instan 0 Detik)
+      const cacheKey = `SIM_CACHE_${action}`;
+      if (!isPost && !bypassCache) {
+        const localCache = localStorage.getItem(cacheKey);
+        if (localCache) {
+          try {
+            const cachedObj = JSON.parse(localCache);
+            // Pakai cache jika usianya kurang dari 3 menit
+            if (Date.now() - cachedObj.timestamp < 180000) {
+              // Lakukan fetch transparan di background untuk update data terbaru
+              fetchBackground(action, url, options, cacheKey);
+              return cachedObj.data;
+            }
+          } catch(e) {}
+        }
+      }
+
+      // 2. Loop Auto-Retry dengan AbortController Timeout (Solusi Jaringan Seluler / HP)
+      for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 12000); // 12 Detik Timeout
+          options.signal = controller.signal;
+
+          const response = await fetch(url, options);
+          clearTimeout(timeoutId);
+
+          if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+          
+          const data = await response.json();
+
+          // Simpan ke Cache jika sukses
+          if (!isPost && data.success) {
+            localStorage.setItem(cacheKey, JSON.stringify({
+              timestamp: Date.now(),
+              data: data
+            }));
+          }
+
+          return data;
+        } catch (err) {
+          console.warn(`[API Retry ${attempt}/${retries}] Action: ${action} - ${err.message}`);
+          
+          if (attempt === retries) {
+            // Jika koneksi gagal total, cek apakah ada cache cadangan
+            const fallbackCache = localStorage.getItem(cacheKey);
+            if (fallbackCache) {
+              showToast('warning', 'Menggunakan data simpanan offline');
+              return JSON.parse(fallbackCache).data;
+            }
+
+            return { 
+              success: false, 
+              message: "Koneksi ke server lambat/terputus. Silakan coba tekan tombol refresh." 
+            };
+          }
+          
+          // Jeda progresif: 1s, 2s, 3s
+          await new Promise(res => setTimeout(res, attempt * 1000));
+        }
+      }
     }
-  }
-}
+
+    // Helper fetch di background untuk sinkronisasi data tanpa mengganggu layar
+    async function fetchBackground(action, url, options, cacheKey) {
+      try {
+        const res = await fetch(url, options);
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: data }));
+        }
+      } catch(e) {}
+    }
+
+    // Helper untuk hapus cache browser saat ada penambahan/edit data
+    function clearLocalDataCache() {
+      localStorage.removeItem('SIM_CACHE_getDocuments');
+      localStorage.removeItem('SIM_CACHE_getInitialData');
+    }
+
+    // =========================================================================
+    // APPLICATION LIFECYCLE & HANDLERS
+    // =========================================================================
 
     window.addEventListener('load', function() {
       var savedUser = localStorage.getItem('sim_akred_user');
@@ -336,7 +391,7 @@ async function apiRequest(action, payload = {}, retries = 2) {
       var btn = document.getElementById('btnLogin');
       btn.disabled = true; btn.innerText = 'Memeriksa...';
 
-      const res = await apiRequest('login', { username: u, password: p }, true);
+      const res = await apiRequest('login', { username: u, password: p });
       btn.disabled = false; btn.innerText = 'Masuk Aplikasi';
 
       if (res.success) {
@@ -353,6 +408,7 @@ async function apiRequest(action, payload = {}, retries = 2) {
       showConfirm("Logout", "Apakah Anda yakin ingin keluar?", "Ya, Logout", "question").then((result) => {
         if (result.isConfirmed) {
           localStorage.removeItem('sim_akred_user');
+          clearLocalDataCache();
           currentUser = null;
           document.getElementById('appSection').classList.add('hidden');
           document.getElementById('loginSection').classList.remove('hidden');
@@ -379,25 +435,21 @@ async function apiRequest(action, payload = {}, retries = 2) {
       loadInitialData();
     }
 
-    async function loadInitialData() {
-      const resMaster = await apiRequest('getInitialData');
-      console.log("Response Master Data:", resMaster); // Untuk debugging di Inspect Element
+    async function loadInitialData(forceFetch = false) {
+      const resMaster = await apiRequest('getInitialData', {}, forceFetch);
       
       if (resMaster && resMaster.success && resMaster.data) {
         masterData = resMaster.data;
       } else if (resMaster && resMaster.babList) {
-        // Handling jika struktur data dikembalikan langsung tanpa pembungkus .data
         masterData = resMaster;
       } else {
         masterData = { babList: [], kategoriList: [] };
       }
     
-      // Isi data ke Dropdown & List Modal Master
       populateDropdowns();
       renderMasterLists();
       
-      // Lanjutkan muat daftar dokumen
-      loadDocuments();
+      loadDocuments(forceFetch);
     }
 
     function populateDropdowns() {
@@ -410,12 +462,15 @@ async function apiRequest(action, payload = {}, retries = 2) {
       document.getElementById('kategori').innerHTML = masterData.kategoriList.map(k => `<option value="${k.nilai}">${k.nilai} (${k.ket})</option>`).join('');
     }
 
-    async function loadDocuments() {
-      document.getElementById('tableBody').innerHTML = '<tr><td colspan="7" class="text-center p-6 text-gray-400"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</td></tr>';
-      document.getElementById('mobileCardContainer').innerHTML = '<div class="text-center p-6 text-gray-400"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</div>';
+    async function loadDocuments(forceFetch = false) {
+      // Jika tidak ada data awal di memori, tampilkan indikator loading
+      if (allDocuments.length === 0) {
+        document.getElementById('tableBody').innerHTML = '<tr><td colspan="7" class="text-center p-6 text-gray-400"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</td></tr>';
+        document.getElementById('mobileCardContainer').innerHTML = '<div class="text-center p-6 text-gray-400"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</div>';
+      }
 
-      const res = await apiRequest('getDocuments');
-      if (res.success) {
+      const res = await apiRequest('getDocuments', {}, forceFetch);
+      if (res && res.success) {
         allDocuments = res.data;
         filterData();
       }
@@ -427,7 +482,7 @@ async function apiRequest(action, payload = {}, retries = 2) {
       var kategori = document.getElementById('filterKategori').value;
 
       var filtered = allDocuments.filter(doc => {
-        var matchSearch = doc.nama.toLowerCase().includes(search) || doc.nomor.toLowerCase().includes(search);
+        var matchSearch = (doc.nama || '').toLowerCase().includes(search) || (doc.nomor || '').toLowerCase().includes(search);
         var matchBab = !bab || doc.bab === bab;
         var matchKategori = !kategori || doc.kategori === kategori;
         return matchSearch && matchBab && matchKategori;
@@ -510,20 +565,25 @@ async function apiRequest(action, payload = {}, retries = 2) {
       var nilai = document.getElementById('masterNilai').value;
       var ket = document.getElementById('masterKet').value;
 
-      const res = await apiRequest('addMaster', { tipe, nilai, ket }, true);
+      const res = await apiRequest('addMaster', { tipe, nilai, ket });
       if (res.success) {
         showToast('success', res.message);
         document.getElementById('masterNilai').value = '';
         document.getElementById('masterKet').value = '';
-        loadInitialData();
+        clearLocalDataCache();
+        loadInitialData(true);
       } else { showAlert('Gagal', res.message, 'error'); }
     }
 
     function deleteMaster(tipe, nilai) {
       showConfirm("Hapus Master Data", `Hapus ${tipe} '${nilai}'?`, "Ya, Hapus").then(async (result) => {
         if (result.isConfirmed) {
-          const res = await apiRequest('deleteMaster', { tipe, nilai }, true);
-          if (res.success) { showToast('success', res.message); loadInitialData(); }
+          const res = await apiRequest('deleteMaster', { tipe, nilai });
+          if (res.success) { 
+            showToast('success', res.message); 
+            clearLocalDataCache();
+            loadInitialData(true); 
+          }
           else { showAlert('Gagal', res.message, 'error'); }
         }
       });
@@ -601,7 +661,7 @@ async function apiRequest(action, payload = {}, retries = 2) {
             kategori: document.getElementById('kategori').value,
             tahun: document.getElementById('tahun').value,
             status: document.getElementById('status').value
-          }, true);
+          });
           finishSubmit(res);
         };
         reader.readAsDataURL(file);
@@ -616,14 +676,20 @@ async function apiRequest(action, payload = {}, retries = 2) {
             tahun: document.getElementById('tahun').value,
             status: document.getElementById('status').value
           }
-        }, true);
+        });
         finishSubmit(res);
       }
 
       function finishSubmit(res) {
         btn.disabled = false; btn.innerText = 'Simpan';
-        if (res.success) { showToast('success', res.message); closeModal(); loadDocuments(); }
-        else { showAlert('Gagal Menyimpan', res.message, 'error'); }
+        if (res.success) { 
+          showToast('success', res.message); 
+          closeModal(); 
+          clearLocalDataCache();
+          loadDocuments(true); 
+        } else { 
+          showAlert('Gagal Menyimpan', res.message, 'error'); 
+        }
       }
     }
 
@@ -644,8 +710,12 @@ async function apiRequest(action, payload = {}, retries = 2) {
       showConfirm("Hapus Dokumen", "Apakah Anda yakin ingin menghapus dokumen ini secara permanen?", "Ya, Hapus").then(async (result) => {
         if (result.isConfirmed) {
           Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
-          const res = await apiRequest('deleteDoc', { id: docId, fileId: fileId }, true);
-          if (res.success) { showToast('success', res.message); loadDocuments(); }
+          const res = await apiRequest('deleteDoc', { id: docId, fileId: fileId });
+          if (res.success) { 
+            showToast('success', res.message); 
+            clearLocalDataCache();
+            loadDocuments(true); 
+          }
           else { showAlert('Gagal Hapus', res.message, 'error'); }
         }
       });
@@ -655,7 +725,8 @@ async function apiRequest(action, payload = {}, retries = 2) {
       showConfirm("Setup Database", "Jalankan inisialisasi database awal?", "Jalankan", "question").then(async (result) => {
         if (result.isConfirmed) {
           Swal.showLoading();
-          const res = await apiRequest('initDB', {}, true);
+          const res = await apiRequest('initDB', {});
+          if (res.success) clearLocalDataCache();
           showAlert(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
         }
       });
