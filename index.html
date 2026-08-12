@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SIM-Akreditasi</title>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  
+  <style>
+    .custom-scroll { -webkit-overflow-scrolling: touch; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen text-gray-800 font-sans antialiased">
+
+  <!-- ================= LOGIN SECTION ================= -->
+  <div id="loginSection" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-200">
+      <div class="text-center mb-6">
+        <div class="bg-indigo-600 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex justify-center items-center mx-auto text-white text-2xl shadow-lg mb-3">
+          <i class="fa-solid fa-file-medical"></i>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-bold text-gray-800">SIM-Akreditasi</h2>
+        <p class="text-xs sm:text-sm text-gray-500 mt-1">Masukkan akun untuk mengakses dokumen</p>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Username</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400"><i class="fa-solid fa-user text-xs"></i></span>
+            <input type="text" id="loginUsername" required class="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" placeholder="Username">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400"><i class="fa-solid fa-lock text-xs"></i></span>
+            <input type="password" id="loginPassword" required class="w-full pl-9 pr-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" placeholder="••••••••">
+          </div>
+        </div>
+
+        <button type="submit" id="btnLogin" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white py-3 rounded-xl text-sm font-semibold shadow-md transition duration-150">
+          Masuk Aplikasi
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-gray-100 text-center">
+        <button type="button" onclick="runInitDB()" class="text-xs text-gray-400 hover:text-indigo-600 transition flex items-center justify-center gap-1.5 mx-auto py-1">
+          <i class="fa-solid fa-database"></i> Setup Database Awal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN APP SECTION ================= -->
+  <div id="appSection" class="hidden pb-20 sm:pb-8">
+    <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-30">
+      <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center gap-2.5">
+          <div class="bg-white bg-opacity-20 p-2 rounded-xl"><i class="fa-solid fa-file-medical text-lg"></i></div>
+          <div>
+            <h1 class="text-base font-bold leading-tight">SIM-Akreditasi</h1>
+            <p id="userNama" class="text-[11px] text-indigo-100 font-medium">User</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnMasterData" onclick="openMasterModal()" class="hidden bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-2 rounded-xl text-xs font-semibold transition items-center gap-1.5 border border-indigo-500">
+            <i class="fa-solid fa-sliders"></i> <span class="hidden md:inline">Master</span>
+          </button>
+
+          <button id="btnUploadHeader" onclick="openUploadModal()" class="hidden bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-md transition items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> <span class="hidden md:inline">Upload</span>
+          </button>
+
+          <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white p-2 rounded-xl text-xs transition" title="Logout">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container mx-auto px-4 pt-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 mb-4 space-y-3 md:space-y-0 md:grid md:grid-cols-4 md:gap-3">
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
+          <input type="text" id="searchInput" onkeyup="filterData()" placeholder="Cari judul / nomor..." class="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+        </div>
+
+        <div><select id="filterBab" onchange="filterData()" class="w-full py-2 px-3 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"><option value="">-- Semua Bab --</option></select></div>
+        <div><select id="filterKategori" onchange="filterData()" class="w-full py-2 px-3 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"><option value="">-- Semua Kategori --</option></select></div>
+        <div>
+          <button onclick="loadInitialData()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 rounded-xl text-xs font-semibold transition flex justify-center items-center gap-1.5 border border-gray-200">
+            <i class="fa-solid fa-rotate"></i> Refresh Data
+          </button>
+        </div>
+      </div>
+
+      <div id="mobileCardContainer" class="block md:hidden space-y-3"></div>
+
+      <div class="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-50 border-b border-gray-200 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                <th class="p-3.5">No. Dokumen</th>
+                <th class="p-3.5">Judul Dokumen</th>
+                <th class="p-3.5">Bab</th>
+                <th class="p-3.5">Kategori</th>
+                <th class="p-3.5">Tahun</th>
+                <th class="p-3.5">Status</th>
+                <th class="p-3.5 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-gray-100 text-xs">
+              <tr><td colspan="7" class="text-center p-6 text-gray-400">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <button id="fabUpload" onclick="openUploadModal()" class="hidden md:hidden fixed bottom-5 right-5 bg-emerald-500 text-white w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-xl z-20 active:scale-95 transition">
+      <i class="fa-solid fa-plus"></i>
+    </button>
+  </div>
+
+  <!-- ================= MODAL UPLOAD / EDIT ================= -->
+  <div id="docModal" class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden flex justify-center items-end sm:items-center p-0 sm:p-4 z-50">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto custom-scroll border border-gray-100">
+      <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-100">
+        <h3 id="modalTitle" class="text-base font-bold text-gray-800">Upload Dokumen</h3>
+        <button type="button" onclick="closeModal()" class="text-gray-400 hover:text-red-500 font-bold p-1 text-lg">&times;</button>
+      </div>
+
+      <form id="docForm" onsubmit="handleFormSubmit(event)" class="space-y-3">
+        <input type="hidden" id="docId">
+        
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Nomor Dokumen</label>
+            <input type="text" id="nomor" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Tahun</label>
+            <input type="number" id="tahun" value="2026" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-gray-600 mb-1">Judul Dokumen</label>
+          <input type="text" id="nama" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Bab Standar</label>
+            <select id="bab" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Kategori</label>
+            <select id="kategori" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-gray-600 mb-1">Status</label>
+          <select id="status" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
+            <option value="Aktif">Aktif</option>
+            <option value="Revisi">Revisi</option>
+            <option value="Obsolete">Obsolete</option>
+          </select>
+        </div>
+
+        <div id="changeFileOption" class="hidden pt-1">
+          <label class="inline-flex items-center gap-2 text-xs text-indigo-700 font-semibold cursor-pointer">
+            <input type="checkbox" id="chkChangeFile" onchange="toggleFileInput()" class="rounded text-indigo-600 focus:ring-indigo-500">
+            <span>Ganti / Upload Ulang File Dokumen</span>
+          </label>
+        </div>
+
+        <div id="fileInputContainer" class="bg-gray-50 p-3 rounded-xl border border-dashed border-gray-300">
+          <label class="block text-[11px] font-bold text-gray-700 mb-1">
+            <i class="fa-solid fa-paperclip text-indigo-500 mr-1"></i> File Dokumen
+          </label>
+          <input type="file" id="file" accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.jpg,.png" class="w-full text-xs text-gray-500 border border-gray-200 rounded-lg bg-white p-1 mb-1">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-50">Batal</button>
+          <button type="submit" id="btnSubmit" class="px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700 shadow-md">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL MASTER DATA ================= -->
+  <div id="masterModal" class="fixed inset-0 bg-gray-900 bg-opacity-60 hidden flex justify-center items-center p-3 sm:p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden border border-gray-100">
+      <div class="flex justify-between items-center pb-3 mb-3 border-b border-gray-100 shrink-0">
+        <h3 class="text-base font-bold text-gray-800">Master Data (Bab & Kategori)</h3>
+        <button type="button" onclick="closeMasterModal()" class="text-gray-400 hover:text-red-500 font-bold p-1 text-xl leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="handleAddMaster(event)" class="bg-gray-50 p-3 rounded-2xl border border-gray-200 grid grid-cols-1 sm:grid-cols-4 gap-2 shrink-0 mb-4">
+        <select id="masterTipe" class="w-full border border-gray-200 rounded-xl px-2 py-2 text-xs focus:ring-2 focus:ring-indigo-500 bg-white">
+          <option value="BAB">Standar / BAB</option>
+          <option value="KATEGORI">Kategori</option>
+        </select>
+        <input type="text" id="masterNilai" placeholder="Kode (ex: HPK)" required class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
+        <input type="text" id="masterKet" placeholder="Keterangan Lengkap" class="w-full border border-gray-200 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500">
+        <button type="submit" class="w-full bg-indigo-600 text-white rounded-xl py-2 text-xs font-semibold hover:bg-indigo-700 shadow-sm transition">+ Tambah</button>
+      </form>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-h-0 overflow-y-auto custom-scroll pr-1">
+        <div class="flex flex-col">
+          <h4 class="font-bold text-xs uppercase text-indigo-700 mb-2 shrink-0">Daftar BAB</h4>
+          <div class="max-h-52 sm:max-h-64 overflow-y-auto custom-scroll border border-gray-100 rounded-xl bg-white shadow-inner">
+            <ul id="listBabMaster" class="divide-y text-xs"></ul>
+          </div>
+        </div>
+
+        <div class="flex flex-col">
+          <h4 class="font-bold text-xs uppercase text-emerald-700 mb-2 shrink-0">Daftar Kategori</h4>
+          <div class="max-h-52 sm:max-h-64 overflow-y-auto custom-scroll border border-gray-100 rounded-xl bg-white shadow-inner">
+            <ul id="listKategoriMaster" class="divide-y text-xs"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL PREVIEW ================= -->
+  <div id="viewerModal" class="fixed inset-0 bg-gray-900 bg-opacity-80 hidden flex justify-center items-center p-2 sm:p-4 z-50">
+    <div class="bg-white rounded-2xl w-full max-w-3xl h-screen max-h-[96vh] min-h-[85vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+      <div class="p-3.5 bg-gray-900 text-white flex justify-between items-center gap-3 shrink-0">
+        <div class="flex items-center gap-2 truncate">
+          <i class="fa-solid fa-file-pdf text-red-400 text-base"></i>
+          <h3 id="viewerTitle" class="font-bold text-xs sm:text-sm truncate">Preview Dokumen</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="btnExternalView" target="_blank" href="#" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition font-medium">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> <span class="hidden sm:inline">Buka di Tab Baru</span>
+          </a>
+          <button type="button" onclick="closeViewer()" class="bg-gray-800 hover:bg-red-600 text-gray-300 hover:text-white px-2.5 py-1 rounded-lg font-bold text-base transition">&times;</button>
+        </div>
+      </div>
+      <div class="flex-1 bg-gray-800 relative w-full h-full min-h-0 overflow-hidden">
+        <iframe id="viewerFrame" src="" class="w-full h-full border-0 absolute inset-0" style="height:100%; width:100%;"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCRIPT LOGIC (FETCH API INTEGRATION) ================= -->
+  <script>
+    // ⚠️ GANTI DENGAN URL WEB APP GAS ANDA HASIL DEPLOY LANGKAH 2
+    const GAS_API_URL = "PASTE_URL_WEB_APP_GAS_ANDA_DI_SINI";
+
+    var currentUser = null;
+    var allDocuments = [];
+    var masterData = { babList: [], kategoriList: [] };
+
+    const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true });
+    function showToast(icon, title) { Toast.fire({ icon: icon, title: title }); }
+    function showAlert(title, text, icon) { return Swal.fire({ title: title, text: text, icon: icon, confirmButtonColor: '#4F46E5' }); }
+    function showConfirm(title, text, confirmText, icon = 'warning') {
+      return Swal.fire({
+        title: title, text: text, icon: icon, showCancelButton: true,
+        confirmButtonColor: '#EF4444', cancelButtonColor: '#6B7280',
+        confirmButtonText: confirmText || 'Ya, Lanjutkan', cancelButtonText: 'Batal'
+      });
+    }
+
+    // Helper panggil GAS Web API via Fetch
+    async function apiRequest(action, data = {}, isPost = false) {
+      try {
+        let response;
+        if (!isPost) {
+          const queryParams = new URLSearchParams({ action, ...data }).toString();
+          response = await fetch(`${GAS_API_URL}?${queryParams}`);
+        } else {
+          response = await fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, ...data })
+          });
+        }
+        return await response.json();
+      } catch (err) {
+        console.error("API Error:", err);
+        return { success: false, message: "Gagal terhubung ke server API." };
+      }
+    }
+
+    window.addEventListener('load', function() {
+      var savedUser = localStorage.getItem('sim_akred_user');
+      if (savedUser) {
+        try { currentUser = JSON.parse(savedUser); showApp(); } 
+        catch (err) { localStorage.removeItem('sim_akred_user'); }
+      }
+    });
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      var u = document.getElementById('loginUsername').value;
+      var p = document.getElementById('loginPassword').value;
+      var btn = document.getElementById('btnLogin');
+      btn.disabled = true; btn.innerText = 'Memeriksa...';
+
+      const res = await apiRequest('login', { username: u, password: p }, true);
+      btn.disabled = false; btn.innerText = 'Masuk Aplikasi';
+
+      if (res.success) {
+        currentUser = res.user;
+        localStorage.setItem('sim_akred_user', JSON.stringify(currentUser));
+        showToast('success', 'Selamat datang, ' + currentUser.nama);
+        showApp();
+      } else {
+        showAlert('Login Gagal', res.message, 'error');
+      }
+    }
+
+    function logout() {
+      showConfirm("Logout", "Apakah Anda yakin ingin keluar?", "Ya, Logout", "question").then((result) => {
+        if (result.isConfirmed) {
+          localStorage.removeItem('sim_akred_user');
+          currentUser = null;
+          document.getElementById('appSection').classList.add('hidden');
+          document.getElementById('loginSection').classList.remove('hidden');
+          showToast('info', 'Anda telah logout');
+        }
+      });
+    }
+
+    function showApp() {
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('appSection').classList.remove('hidden');
+      document.getElementById('userNama').innerText = currentUser.nama + ' (' + currentUser.role + ')';
+
+      if (currentUser.role !== 'Admin') {
+        document.getElementById('btnUploadHeader').classList.add('hidden');
+        document.getElementById('btnMasterData').classList.add('hidden');
+        document.getElementById('fabUpload').classList.add('hidden');
+      } else {
+        document.getElementById('btnUploadHeader').classList.remove('hidden');
+        document.getElementById('btnMasterData').classList.remove('hidden');
+        document.getElementById('fabUpload').classList.remove('hidden');
+      }
+
+      loadInitialData();
+    }
+
+    async function loadInitialData() {
+      const resMaster = await apiRequest('getInitialData');
+      if(resMaster.success) {
+        masterData = resMaster.data;
+        populateDropdowns();
+        renderMasterLists();
+      }
+      loadDocuments();
+    }
+
+    function populateDropdowns() {
+      document.getElementById('filterBab').innerHTML = '<option value="">-- Semua Bab --</option>' + 
+        masterData.babList.map(b => `<option value="${b.nilai}">${b.nilai} - ${b.ket}</option>`).join('');
+      document.getElementById('bab').innerHTML = masterData.babList.map(b => `<option value="${b.nilai}">${b.nilai} - ${b.ket}</option>`).join('');
+      
+      document.getElementById('filterKategori').innerHTML = '<option value="">-- Semua Kategori --</option>' + 
+        masterData.kategoriList.map(k => `<option value="${k.nilai}">${k.nilai}</option>`).join('');
+      document.getElementById('kategori').innerHTML = masterData.kategoriList.map(k => `<option value="${k.nilai}">${k.nilai} (${k.ket})</option>`).join('');
+    }
+
+    async function loadDocuments() {
+      document.getElementById('tableBody').innerHTML = '<tr><td colspan="7" class="text-center p-6 text-gray-400"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</td></tr>';
+      document.getElementById('mobileCardContainer').innerHTML = '<div class="text-center p-6 text-gray-400"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data...</div>';
+
+      const res = await apiRequest('getDocuments');
+      if (res.success) {
+        allDocuments = res.data;
+        filterData();
+      }
+    }
+
+    function filterData() {
+      var search = document.getElementById('searchInput').value.toLowerCase();
+      var bab = document.getElementById('filterBab').value;
+      var kategori = document.getElementById('filterKategori').value;
+
+      var filtered = allDocuments.filter(doc => {
+        var matchSearch = doc.nama.toLowerCase().includes(search) || doc.nomor.toLowerCase().includes(search);
+        var matchBab = !bab || doc.bab === bab;
+        var matchKategori = !kategori || doc.kategori === kategori;
+        return matchSearch && matchBab && matchKategori;
+      });
+
+      renderDesktopTable(filtered);
+      renderMobileCards(filtered);
+    }
+
+    function renderDesktopTable(data) {
+      var tbody = document.getElementById('tableBody');
+      if (data.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center p-6 text-gray-400">Dokumen tidak ditemukan.</td></tr>'; return; }
+
+      tbody.innerHTML = data.map(doc => {
+        var statusClass = doc.status === 'Aktif' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700';
+        var adminBtns = currentUser.role === 'Admin' ? 
+          `<button onclick="openEditModal('${doc.id}')" class="bg-yellow-50 hover:bg-yellow-100 text-yellow-600 px-2.5 py-1.5 rounded-lg border border-yellow-200 transition"><i class="fa-solid fa-pen-to-square"></i></button>
+           <button onclick="deleteDoc('${doc.id}', '${doc.fileId}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-lg border border-red-200 transition"><i class="fa-solid fa-trash"></i></button>` : '';
+
+        return `<tr class="hover:bg-gray-50 transition">
+          <td class="p-3.5 font-bold text-gray-700">${doc.nomor}</td>
+          <td class="p-3.5 font-medium text-gray-800">${doc.nama}</td>
+          <td class="p-3.5"><span class="bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-0.5 rounded-md">${doc.bab}</span></td>
+          <td class="p-3.5"><span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-md">${doc.kategori}</span></td>
+          <td class="p-3.5">${doc.tahun}</td>
+          <td class="p-3.5"><span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${statusClass}">${doc.status}</span></td>
+          <td class="p-3.5 text-center"><div class="flex justify-center items-center gap-1.5">
+            <button onclick="viewDoc('${doc.fileId}', '${doc.nama}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-2.5 py-1.5 rounded-lg border border-indigo-200 transition"><i class="fa-solid fa-eye"></i></button>
+            ${adminBtns}
+          </div></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderMobileCards(data) {
+      var container = document.getElementById('mobileCardContainer');
+      if (data.length === 0) { container.innerHTML = '<div class="bg-white p-6 text-center text-gray-400 rounded-2xl border border-gray-200">Dokumen tidak ditemukan.</div>'; return; }
+
+      container.innerHTML = data.map(doc => {
+        var statusClass = doc.status === 'Aktif' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700';
+        var adminBtns = currentUser.role === 'Admin' ? 
+          `<button onclick="openEditModal('${doc.id}')" class="bg-yellow-50 text-yellow-600 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 border border-yellow-200"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+           <button onclick="deleteDoc('${doc.id}', '${doc.fileId}')" class="bg-red-50 text-red-600 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 border border-red-200"><i class="fa-solid fa-trash"></i> Hapus</button>` : '';
+
+        return `<div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm space-y-2.5">
+          <div class="flex justify-between items-start">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">${doc.nomor}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${statusClass}">${doc.status}</span>
+          </div>
+          <h4 class="font-bold text-sm text-gray-800 leading-snug">${doc.nama}</h4>
+          <div class="flex flex-wrap gap-1.5 text-[10px]">
+            <span class="bg-indigo-100 text-indigo-700 font-bold px-2 py-0.5 rounded-md">${doc.bab}</span>
+            <span class="bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-md">${doc.kategori}</span>
+            <span class="bg-gray-100 text-gray-600 font-medium px-2 py-0.5 rounded-md">${doc.tahun}</span>
+          </div>
+          <div class="pt-2 border-t border-gray-100 flex justify-end gap-2">
+            <button onclick="viewDoc('${doc.fileId}', '${doc.nama}')" class="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 border border-indigo-200"><i class="fa-solid fa-eye"></i> Lihat</button>
+            ${adminBtns}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function openMasterModal() { document.getElementById('masterModal').classList.remove('hidden'); }
+    function closeMasterModal() { document.getElementById('masterModal').classList.add('hidden'); }
+
+    function renderMasterLists() {
+      document.getElementById('listBabMaster').innerHTML = masterData.babList.map(b => 
+        `<li class="p-2.5 flex justify-between items-center"><div><strong class="text-indigo-700">${b.nilai}</strong> <span class="text-gray-400">(${b.ket})</span></div><button onclick="deleteMaster('BAB', '${b.nilai}')" class="text-red-400 hover:text-red-600 p-1"><i class="fa-solid fa-xmark"></i></button></li>`
+      ).join('');
+
+      document.getElementById('listKategoriMaster').innerHTML = masterData.kategoriList.map(k => 
+        `<li class="p-2.5 flex justify-between items-center"><div><strong class="text-emerald-700">${k.nilai}</strong> <span class="text-gray-400">(${k.ket})</span></div><button onclick="deleteMaster('KATEGORI', '${k.nilai}')" class="text-red-400 hover:text-red-600 p-1"><i class="fa-solid fa-xmark"></i></button></li>`
+      ).join('');
+    }
+
+    async function handleAddMaster(e) {
+      e.preventDefault();
+      var tipe = document.getElementById('masterTipe').value;
+      var nilai = document.getElementById('masterNilai').value;
+      var ket = document.getElementById('masterKet').value;
+
+      const res = await apiRequest('addMaster', { tipe, nilai, ket }, true);
+      if (res.success) {
+        showToast('success', res.message);
+        document.getElementById('masterNilai').value = '';
+        document.getElementById('masterKet').value = '';
+        loadInitialData();
+      } else { showAlert('Gagal', res.message, 'error'); }
+    }
+
+    function deleteMaster(tipe, nilai) {
+      showConfirm("Hapus Master Data", `Hapus ${tipe} '${nilai}'?`, "Ya, Hapus").then(async (result) => {
+        if (result.isConfirmed) {
+          const res = await apiRequest('deleteMaster', { tipe, nilai }, true);
+          if (res.success) { showToast('success', res.message); loadInitialData(); }
+          else { showAlert('Gagal', res.message, 'error'); }
+        }
+      });
+    }
+
+    function openUploadModal() {
+      document.getElementById('docForm').reset();
+      document.getElementById('docId').value = '';
+      document.getElementById('modalTitle').innerText = 'Upload Dokumen Baru';
+      document.getElementById('changeFileOption').classList.add('hidden');
+      document.getElementById('fileInputContainer').classList.remove('hidden');
+      document.getElementById('file').required = true;
+      document.getElementById('docModal').classList.remove('hidden');
+    }
+
+    function openEditModal(id) {
+      var doc = allDocuments.find(d => d.id === id);
+      if (!doc) return;
+
+      document.getElementById('docForm').reset();
+      document.getElementById('docId').value = doc.id;
+      document.getElementById('nomor').value = doc.nomor;
+      document.getElementById('nama').value = doc.nama;
+      document.getElementById('bab').value = doc.bab;
+      document.getElementById('kategori').value = doc.kategori;
+      document.getElementById('tahun').value = doc.tahun;
+      document.getElementById('status').value = doc.status;
+
+      document.getElementById('modalTitle').innerText = 'Edit Metadata Dokumen';
+      document.getElementById('changeFileOption').classList.remove('hidden');
+      document.getElementById('chkChangeFile').checked = false;
+      document.getElementById('fileInputContainer').classList.add('hidden');
+      document.getElementById('file').required = false;
+
+      document.getElementById('docModal').classList.remove('hidden');
+    }
+
+    function toggleFileInput() {
+      var chk = document.getElementById('chkChangeFile');
+      var container = document.getElementById('fileInputContainer');
+      var fileInput = document.getElementById('file');
+      if (chk.checked) { container.classList.remove('hidden'); fileInput.required = true; }
+      else { container.classList.add('hidden'); fileInput.required = false; }
+    }
+
+    function closeModal() { document.getElementById('docModal').classList.add('hidden'); }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnSubmit');
+      btn.disabled = true; btn.innerText = 'Menyimpan...';
+
+      var docId = document.getElementById('docId').value;
+      var chkChangeFile = document.getElementById('chkChangeFile').checked;
+      var fileInput = document.getElementById('file');
+
+      let res;
+      if (!docId || chkChangeFile) {
+        if (fileInput.files.length === 0) {
+          showAlert('Peringatan', 'Silakan pilih file dokumen!', 'warning');
+          btn.disabled = false; btn.innerText = 'Simpan'; return;
+        }
+
+        var file = fileInput.files[0];
+        var reader = new FileReader();
+        reader.onload = async function(evt) {
+          var base64Data = evt.target.result.split(',')[1];
+          res = await apiRequest('uploadDoc', {
+            fileName: file.name,
+            mimeType: file.type,
+            fileData: base64Data,
+            nomor: document.getElementById('nomor').value,
+            nama: document.getElementById('nama').value,
+            bab: document.getElementById('bab').value,
+            kategori: document.getElementById('kategori').value,
+            tahun: document.getElementById('tahun').value,
+            status: document.getElementById('status').value
+          }, true);
+          finishSubmit(res);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        res = await apiRequest('updateDoc', {
+          data: {
+            id: docId,
+            nomor: document.getElementById('nomor').value,
+            nama: document.getElementById('nama').value,
+            bab: document.getElementById('bab').value,
+            kategori: document.getElementById('kategori').value,
+            tahun: document.getElementById('tahun').value,
+            status: document.getElementById('status').value
+          }
+        }, true);
+        finishSubmit(res);
+      }
+
+      function finishSubmit(res) {
+        btn.disabled = false; btn.innerText = 'Simpan';
+        if (res.success) { showToast('success', res.message); closeModal(); loadDocuments(); }
+        else { showAlert('Gagal Menyimpan', res.message, 'error'); }
+      }
+    }
+
+    function viewDoc(fileId, title) {
+      var driveUrl = 'https://drive.google.com/file/d/' + fileId + '/preview';
+      document.getElementById('viewerTitle').innerText = title;
+      document.getElementById('viewerFrame').src = driveUrl;
+      document.getElementById('btnExternalView').href = driveUrl;
+      document.getElementById('viewerModal').classList.remove('hidden');
+    }
+
+    function closeViewer() {
+      document.getElementById('viewerFrame').src = '';
+      document.getElementById('viewerModal').classList.add('hidden');
+    }
+
+    function deleteDoc(docId, fileId) {
+      showConfirm("Hapus Dokumen", "Apakah Anda yakin ingin menghapus dokumen ini secara permanen?", "Ya, Hapus").then(async (result) => {
+        if (result.isConfirmed) {
+          Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+          const res = await apiRequest('deleteDoc', { id: docId, fileId: fileId }, true);
+          if (res.success) { showToast('success', res.message); loadDocuments(); }
+          else { showAlert('Gagal Hapus', res.message, 'error'); }
+        }
+      });
+    }
+
+    function runInitDB() {
+      showConfirm("Setup Database", "Jalankan inisialisasi database awal?", "Jalankan", "question").then(async (result) => {
+        if (result.isConfirmed) {
+          Swal.showLoading();
+          const res = await apiRequest('initDB', {}, true);
+          showAlert(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+        }
+      });
+    }
+  </script>
+</body>
+</html>
