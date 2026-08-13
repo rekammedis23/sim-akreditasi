@@ -314,6 +314,10 @@
         
         const data = await response.json();
 
+        // Normalisasi properti success/status agar kompatibel dengan Code.gs
+        if (data.status === 'success') data.success = true;
+        if (data.status === 'error') data.success = false;
+
         // Simpan ke Cache jika sukses
         if (!isPost && data.success) {
           localStorage.setItem(cacheKey, JSON.stringify({
@@ -349,6 +353,7 @@
     try {
       const res = await fetch(url, options);
       const data = await res.json();
+      if (data.status === 'success') data.success = true;
       if (data.success) {
         localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), data: data }));
       }
@@ -427,7 +432,7 @@
   async function loadInitialData(forceFetch = false) {
     const resMaster = await apiRequest('getInitialData', {}, forceFetch);
     
-    if (resMaster && resMaster.success && resMaster.data) {
+    if (resMaster && (resMaster.success || resMaster.status === 'success') && resMaster.data) {
       masterData = resMaster.data;
     } else if (resMaster && resMaster.babList) {
       masterData = resMaster;
@@ -436,7 +441,7 @@
     }
   
     populateDropdowns();
-    renderMasterLists(masterData); // FIXED: Mengirim objek masterData
+    renderMasterLists(masterData);
     
     loadDocuments(forceFetch);
   }
@@ -449,17 +454,17 @@
 
     if (filterBab) {
       filterBab.innerHTML = '<option value="">-- Semua Bab --</option>' + 
-        masterData.babList.map(b => `<option value="${escapeHtml(b.nilai)}">${escapeHtml(b.nilai)} - ${escapeHtml(b.ket)}</option>`).join('');
+        (masterData.babList || []).map(b => `<option value="${escapeHtml(b.nilai)}">${escapeHtml(b.nilai)} - ${escapeHtml(b.ket)}</option>`).join('');
     }
     if (bab) {
-      bab.innerHTML = masterData.babList.map(b => `<option value="${escapeHtml(b.nilai)}">${escapeHtml(b.nilai)} - ${escapeHtml(b.ket)}</option>`).join('');
+      bab.innerHTML = (masterData.babList || []).map(b => `<option value="${escapeHtml(b.nilai)}">${escapeHtml(b.nilai)} - ${escapeHtml(b.ket)}</option>`).join('');
     }
     if (filterKategori) {
       filterKategori.innerHTML = '<option value="">-- Semua Kategori --</option>' + 
-        masterData.kategoriList.map(k => `<option value="${escapeHtml(k.nilai)}">${escapeHtml(k.nilai)}</option>`).join('');
+        (masterData.kategoriList || []).map(k => `<option value="${escapeHtml(k.nilai)}">${escapeHtml(k.nilai)}</option>`).join('');
     }
     if (kategori) {
-      kategori.innerHTML = masterData.kategoriList.map(k => `<option value="${escapeHtml(k.nilai)}">${escapeHtml(k.nilai)} (${escapeHtml(k.ket)})</option>`).join('');
+      kategori.innerHTML = (masterData.kategoriList || []).map(k => `<option value="${escapeHtml(k.nilai)}">${escapeHtml(k.nilai)} (${escapeHtml(k.ket)})</option>`).join('');
     }
   }
 
@@ -473,8 +478,8 @@
     }
 
     const res = await apiRequest('getDocuments', {}, forceFetch);
-    if (res && res.success) {
-      allDocuments = res.data;
+    if (res && (res.success || res.status === 'success')) {
+      allDocuments = res.data || [];
       filterData();
     }
   }
@@ -628,8 +633,8 @@
     }
 
     const res = await apiRequest('addMaster', { tipe, nilai, ket });
-    if (res.success) {
-      showToast('success', res.message);
+    if (res.success || res.status === 'success') {
+      showToast('success', res.message || 'Master data berhasil ditambahkan');
       document.getElementById('masterNilai').value = '';
       document.getElementById('masterKet').value = '';
       clearLocalDataCache();
@@ -639,7 +644,6 @@
     }
   }
 
-  // FIXED: Penambahan Fungsi Edit Master
   function editMaster(tipe, nilai, ketSaatIni) {
     Swal.fire({
       title: `Edit Keterangan ${tipe} (${nilai})`,
@@ -656,8 +660,8 @@
     }).then(async (result) => {
       if (result.isConfirmed) {
         const res = await apiRequest('editMaster', { tipe, nilai, ket: result.value });
-        if (res.success) {
-          showToast('success', res.message);
+        if (res.success || res.status === 'success') {
+          showToast('success', res.message || 'Master data berhasil diperbarui');
           clearLocalDataCache();
           loadInitialData(true);
         } else {
@@ -671,8 +675,8 @@
     showConfirm("Hapus Master Data", `Hapus ${tipe} '${nilai}'?`, "Ya, Hapus").then(async (result) => {
       if (result.isConfirmed) {
         const res = await apiRequest('deleteMaster', { tipe, nilai });
-        if (res.success) { 
-          showToast('success', res.message); 
+        if (res.success || res.status === 'success') { 
+          showToast('success', res.message || 'Master data berhasil dihapus'); 
           clearLocalDataCache();
           loadInitialData(true); 
         }
@@ -782,18 +786,17 @@
       reader.readAsDataURL(file);
     } else {
       res = await apiRequest('updateDoc', {
-        data: {
-          id: docId,
-          ...payloadForm
-        }
+        id: docId,
+        data: payloadForm,
+        ...payloadForm
       });
       finishSubmit(res, docId, payloadForm);
     }
 
     function finishSubmit(res, id, updatedData) {
       btn.disabled = false; btn.innerText = 'Simpan';
-      if (res.success) { 
-        showToast('success', res.message); 
+      if (res.success || res.status === 'success') { 
+        showToast('success', res.message || 'Dokumen berhasil disimpan!'); 
         closeModal(); 
         clearLocalDataCache();
 
@@ -836,8 +839,8 @@
         Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
         
         const res = await apiRequest('deleteDoc', { id: docId, fileId: fileId });
-        if (res.success) { 
-          showToast('success', res.message); 
+        if (res.success || res.status === 'success') { 
+          showToast('success', res.message || 'Dokumen berhasil dihapus'); 
           clearLocalDataCache();
 
           // 🚀 OPTIMASI INSTAN: Hapus item dari array tampilan secara langsung
@@ -856,8 +859,9 @@
       if (result.isConfirmed) {
         Swal.showLoading();
         const res = await apiRequest('initDB', {});
-        if (res.success) clearLocalDataCache();
-        showAlert(res.success ? "Berhasil" : "Gagal", res.message, res.success ? "success" : "error");
+        const isSuccess = res.success || res.status === 'success';
+        if (isSuccess) clearLocalDataCache();
+        showAlert(isSuccess ? "Berhasil" : "Gagal", res.message, isSuccess ? "success" : "error");
       }
     });
   }
