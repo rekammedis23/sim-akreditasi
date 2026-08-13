@@ -268,13 +268,18 @@
     });
   }
 
-  // =========================================================================
-  // OPTIMIZED API REQUEST ENGINE (Auto-Retry, Timeout, & Cache Management)
+// =========================================================================
+  // OPTIMIZED API REQUEST ENGINE (Disesuaikan untuk Upload & Tanpa Duplicate)
   // =========================================================================
   async function apiRequest(action, payload = {}, bypassCache = false, retries = 3) {
     const isPost = Object.keys(payload).length > 0;
     const url = isPost ? GAS_API_URL : `${GAS_API_URL}?action=${action}&_t=${Date.now()}`;
     
+    // Khusus action upload, beri timeout lebih panjang (45 dtk) & JANGAN auto-retry agar tidak terduplikat
+    const isUpload = action === 'uploadDoc';
+    const currentRetries = isUpload ? 1 : retries;
+    const timeoutDuration = isUpload ? 45000 : 15000;
+
     const options = {
       method: isPost ? 'POST' : 'GET',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -300,11 +305,11 @@
       }
     }
 
-    // 2. Loop Auto-Retry dengan AbortController Timeout
-    for (let attempt = 1; attempt <= retries; attempt++) {
+    // 2. Loop Request
+    for (let attempt = 1; attempt <= currentRetries; attempt++) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 12000); // 12 Detik Timeout
+        const timeoutId = setTimeout(() => controller.abort(), timeoutDuration);
         options.signal = controller.signal;
 
         const response = await fetch(url, options);
@@ -314,11 +319,9 @@
         
         const data = await response.json();
 
-        // Normalisasi properti success/status agar kompatibel dengan Code.gs
         if (data.status === 'success') data.success = true;
         if (data.status === 'error') data.success = false;
 
-        // Simpan ke Cache jika sukses
         if (!isPost && data.success) {
           localStorage.setItem(cacheKey, JSON.stringify({
             timestamp: Date.now(),
@@ -328,9 +331,9 @@
 
         return data;
       } catch (err) {
-        console.warn(`[API Retry ${attempt}/${retries}] Action: ${action} - ${err.message}`);
+        console.warn(`[API Attempt ${attempt}/${currentRetries}] Action: ${action} - ${err.message}`);
         
-        if (attempt === retries) {
+        if (attempt === currentRetries) {
           const fallbackCache = localStorage.getItem(cacheKey);
           if (fallbackCache && !isPost) {
             showToast('warning', 'Menggunakan data simpanan offline');
@@ -339,7 +342,9 @@
 
           return { 
             success: false, 
-            message: "Koneksi ke server lambat/terputus. Silakan coba lagi." 
+            message: isUpload 
+              ? "Proses unggah membutuhkan waktu lebih lama dari biasanya. Silakan periksa daftar dokumen atau coba lagi." 
+              : "Koneksi ke server lambat/terputus. Silakan coba lagi." 
           };
         }
         
@@ -749,16 +754,17 @@ async function handleAddMaster(e) {
 
   function closeModal() { document.getElementById('docModal').classList.add('hidden'); }
 
-  // =========================================================================
-  // SUBMIT FORM WITH INSTANT OPTIMISTIC UI UPDATE
+// =========================================================================
+  // HANDLER SUBMIT FORM (Payload Lengkap & Sanitasi File)
   // =========================================================================
   async function handleFormSubmit(e) {
     e.preventDefault();
     var btn = document.getElementById('btnSubmit');
-    btn.disabled = true; btn.innerText = 'Menyimpan...';
+    btn.disabled = true; 
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Mengunggah...`;
 
     var docId = document.getElementById('docId').value;
-    var chkChangeFile = document.getElementById('chkChangeFile').checked;
+    var chkChangeFile = document.getElementById('chkChangeFile') ? document.getElementById('chkChangeFile').checked : false;
     var fileInput = document.getElementById('file');
 
     var payloadForm = {
@@ -770,7 +776,6 @@ async function handleAddMaster(e) {
       status: document.getElementById('status').value
     };
 
-    let res;
     if (!docId || chkChangeFile) {
       if (fileInput.files.length === 0) {
         showAlert('Peringatan', 'Silakan pilih file dokumen!', 'warning');
@@ -783,12 +788,15 @@ async function handleAddMaster(e) {
       reader.onload = async function(evt) {
         try {
           var base64Data = evt.target.result.split(',')[1];
-          res = await apiRequest('uploadDoc', {
+          
+          // Kirim payload terstruktur lengkap
+          const res = await apiRequest('uploadDoc', {
             fileName: file.name,
             mimeType: file.type,
             fileData: base64Data,
             ...payloadForm
           });
+
           finishSubmit(res, docId, payloadForm);
         } catch (err) {
           showAlert('Gagal Menyimpan', 'Terjadi kesalahan pemrosesan file.', 'error');
@@ -803,9 +811,8 @@ async function handleAddMaster(e) {
 
       reader.readAsDataURL(file);
     } else {
-      res = await apiRequest('updateDoc', {
+      const res = await apiRequest('updateDoc', {
         id: docId,
-        data: payloadForm,
         ...payloadForm
       });
       finishSubmit(res, docId, payloadForm);
@@ -818,16 +825,14 @@ async function handleAddMaster(e) {
         closeModal(); 
         clearLocalDataCache();
 
-        // 🚀 OPTIMASI INSTAN (Direct Array Mutation)
         if (id && !chkChangeFile) {
           var idx = allDocuments.findIndex(d => d.id === id);
           if (idx !== -1) {
             allDocuments[idx] = { ...allDocuments[idx], ...updatedData };
-            filterData(); // Render ulang UI tanpa delay
+            filterData();
           }
         }
 
-        // Sinkronisasi penuh dengan server di background
         loadDocuments(true); 
       } else { 
         showAlert('Gagal Menyimpan', res.message, 'error'); 
