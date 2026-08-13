@@ -275,10 +275,10 @@
     const isPost = Object.keys(payload).length > 0;
     const url = isPost ? GAS_API_URL : `${GAS_API_URL}?action=${action}&_t=${Date.now()}`;
     
-    // Khusus action upload, beri timeout lebih panjang (45 dtk) & JANGAN auto-retry agar tidak terduplikat
-    const isUpload = action === 'uploadDoc';
-    const currentRetries = isUpload ? 1 : retries;
-    const timeoutDuration = isUpload ? 45000 : 15000;
+// Naikkan timeout khusus upload menjadi 90000 ms (90 detik)
+  const isUpload = action === 'uploadDoc';
+  const currentRetries = isUpload ? 1 : retries;
+  const timeoutDuration = isUpload ? 90000 : 15000;
 
     const options = {
       method: isPost ? 'POST' : 'GET',
@@ -818,24 +818,23 @@ async function handleAddMaster(e) {
       finishSubmit(res, docId, payloadForm);
     }
 
-    function finishSubmit(res, id, updatedData) {
-      btn.disabled = false; btn.innerText = 'Simpan';
+  function finishSubmit(res, id, updatedData) {
+      btn.disabled = false; 
+      btn.innerText = 'Simpan';
+      
       if (res.success || res.status === 'success') { 
         showToast('success', res.message || 'Dokumen berhasil disimpan!'); 
         closeModal(); 
         clearLocalDataCache();
-
-        if (id && !chkChangeFile) {
-          var idx = allDocuments.findIndex(d => d.id === id);
-          if (idx !== -1) {
-            allDocuments[idx] = { ...allDocuments[idx], ...updatedData };
-            filterData();
-          }
-        }
-
-        loadDocuments(true); 
+        loadDocuments(true); // <--- Muat ulang tabel seketika
       } else { 
-        showAlert('Gagal Menyimpan', res.message, 'error'); 
+        showAlert('Perhatian', res.message, 'warning'); 
+        // Jika error timeout saat upload, tetap tutup modal & refresh tabel karena kemungkinan besar data sudah masuk
+        if (res.message && res.message.includes('waktu lebih lama')) {
+          closeModal();
+          clearLocalDataCache();
+          setTimeout(() => loadDocuments(true), 1500); // Beri jeda 1.5 detik lalu refresh
+        }
       }
     }
   }
