@@ -621,22 +621,40 @@
     }
   }
 
-  async function handleAddMaster(e) {
+async function handleAddMaster(e) {
     e.preventDefault();
     var tipe = document.getElementById('masterTipe').value;
-    var nilai = document.getElementById('masterNilai').value.trim();
-    var ket = document.getElementById('masterKet').value.trim();
+    var inputNilai = document.getElementById('masterNilai');
+    var inputKet = document.getElementById('masterKet');
+    var btnSubmit = document.getElementById('btnSubmitMaster');
+
+    var nilai = inputNilai.value.trim();
+    var ket = inputKet.value.trim();
 
     if (!nilai) {
       showToast('error', 'Kode/Nilai Master wajib diisi!');
       return;
     }
 
+    // 1. Matikan tombol sementara agar tidak diklik 2x
+    btnSubmit.disabled = true;
+    btnSubmit.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Proses...</span>`;
+
     const res = await apiRequest('addMaster', { tipe, nilai, ket });
+    
+    // 2. Kembalikan status tombol
+    btnSubmit.disabled = false;
+    btnSubmit.innerHTML = `<span>+ Tambah</span>`;
+
     if (res.success || res.status === 'success') {
       showToast('success', res.message || 'Master data berhasil ditambahkan');
-      document.getElementById('masterNilai').value = '';
-      document.getElementById('masterKet').value = '';
+      
+      // Kosongkan inputan
+      inputNilai.value = '';
+      inputKet.value = '';
+      inputNilai.focus(); // Fokuskan kembali ke input kode agar siap isi data berikutnya
+
+      // Bersihkan cache & muat ulang daftar master & dropdown
       clearLocalDataCache();
       loadInitialData(true);
     } else { 
