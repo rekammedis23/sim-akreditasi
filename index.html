@@ -366,9 +366,11 @@
   }
 
   // Bersihkan cache lokal saat terjadi operasi mutating
-  function clearLocalDataCache() {
-    localStorage.removeItem('SIM_CACHE_getDocuments');
+function clearLocalDataCache() {
     localStorage.removeItem('SIM_CACHE_getInitialData');
+    localStorage.removeItem('SIM_CACHE_getDocuments');
+    localStorage.removeItem('SIM_CACHE_uploadDoc');
+    // Jika ada cache lain, tambahkan di sini
   }
 
   // Utility Sanitasi XSS
@@ -818,22 +820,34 @@ async function handleAddMaster(e) {
       finishSubmit(res, docId, payloadForm);
     }
 
-  function finishSubmit(res, id, updatedData) {
+function finishSubmit(res, id, updatedData) {
       btn.disabled = false; 
       btn.innerText = 'Simpan';
-      
+
       if (res.success || res.status === 'success') { 
         showToast('success', res.message || 'Dokumen berhasil disimpan!'); 
         closeModal(); 
+        
+        // 1. Bersihkan semua cache lokal terlebih dahulu
         clearLocalDataCache();
-        loadDocuments(true); // <--- Muat ulang tabel seketika
+
+        // 2. Tampilkan indikator loading di tabel agar pengguna tahu data sedang diperbarui
+        var listContainer = document.getElementById('documentList'); // sesuaikan ID container tabel/list dokumen Anda
+        if (listContainer) {
+          listContainer.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-400 italic"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Memperbarui daftar dokumen...</td></tr>`;
+        }
+
+        // 3. Beri jeda 1.5 detik agar Google Sheets selesai melakukan indexing data baru
+        setTimeout(() => {
+          loadDocuments(true); // Param true memotong cache & ambil data segar dari server
+        }, 1500);
+
       } else { 
         showAlert('Perhatian', res.message, 'warning'); 
-        // Jika error timeout saat upload, tetap tutup modal & refresh tabel karena kemungkinan besar data sudah masuk
         if (res.message && res.message.includes('waktu lebih lama')) {
           closeModal();
           clearLocalDataCache();
-          setTimeout(() => loadDocuments(true), 1500); // Beri jeda 1.5 detik lalu refresh
+          setTimeout(() => loadDocuments(true), 2000);
         }
       }
     }
